@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8e1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SW2.5計算">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>SW2.5 確率計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#160b0d);--ink:light-dark(#1b1214,#f3ecec);--sub:light-dark(#6b5b5e,#b9a8ab);--red:light-dark(#8e1b2a,#6e1220);--acc:light-dark(#0b7f81,#3cc4c6);--line:light-dark(#eadfe0,#3a2629);--card:light-dark(#faf6f6,#221417);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:var(--on);padding:calc(22px + env(safe-area-inset-top)) 0 0}
+header h1{font-size:clamp(28px,6vw,46px);margin:0 0 4px}
+header p{margin:0 0 16px;opacity:.85;font-size:15px}
+nav{display:flex;gap:4px}
+nav button{flex:1;max-width:200px;padding:0 4px;font-size:15px;min-height:48px;border:0;border-radius:12px 12px 0 0;background:rgb(255 255 255/.14);color:var(--on);font-weight:700;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+<div class="wrap">
+<h1>SW2.5 確率計算機</h1>
+<p>2d6の行為判定と、威力表によるダメージを正確に計算します</p>
+<nav role="tablist">
+<button role="tab" id="t-check" aria-selected="true" data-v="check">行為判定</button>
+<button role="tab" id="t-damage" aria-selected="false" data-v="damage">ダメージ</button>
+<button role="tab" id="t-vs" aria-selected="false" data-v="vs">対抗判定</button>
+<button role="tab" id="t-table" aria-selected="false" data-v="table">早見表</button>
+</nav>
+</div>
+</header>
+
+<style>
+main{padding:20px 0 calc(40px + env(safe-area-inset-bottom))}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;padding:6px 0}
+.f label{font-weight:700;font-size:15px}
+.f small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.step{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.step button{width:40px;min-height:44px;border:0;background:transparent;cursor:pointer;font-size:20px;color:var(--acc)}
+.step input{width:100%;border:0;text-align:center;background:transparent;min-height:44px;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.hero{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;margin-bottom:18px}
+.big{font-size:clamp(52px,12vw,88px);color:var(--red)}
+:root[data-theme=dark] .big{color:#ff6b7c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:#ff6b7c}}
+.kv{display:flex;flex-wrap:wrap;gap:10px 24px}
+.kv div{font-size:13px;color:var(--sub)}
+.kv b{display:block;font-size:22px;color:var(--ink)}
+h2{font-size:20px;margin:22px 0 10px}
+.bars{display:grid;gap:3px}
+.bar{display:grid;grid-template-columns:3.6em minmax(0,1fr) 4.4em;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--acc)}
+.bar.hl i{background:var(--red)}
+:root[data-theme=dark] .bar.hl i{background:#ff6b7c}
+.bar span:last-child{text-align:right}
+.bar.hl{font-weight:700}
+.note{font-size:13px;color:var(--sub);margin-top:14px}
+[hidden]{display:none!important}
+.link{border:1px solid var(--acc);color:var(--acc);background:transparent;border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer;font-size:14px;width:100%;margin-top:6px}
+</style>
+<main class="wrap">
+
+<section id="v-check">
+<div class="grid">
+<div class="panel" id="p-check"></div>
+<div>
+<div class="hero">
+<div><div class="note" style="margin:0">成功率</div><div class="big" id="c-rate">–</div></div>
+<div class="kv" id="c-kv"></div>
+</div>
+<h2>目標値ごとの成功率</h2>
+<div class="bars" id="c-bars"></div>
+<p class="note">達成値＝2d6＋基準値。目標値以上で成功。6ゾロ(12)は自動成功、1ゾロ(2)は自動失敗として扱えます。</p>
+</div>
+</div>
+</section>
+
+<section id="v-damage" hidden>
+<div class="grid">
+<div class="panel" id="p-dmg"></div>
+<div>
+<div class="hero">
+<div><div class="note" style="margin:0">命中時の期待ダメージ</div><div class="big" id="d-ev">–</div></div>
+<div class="kv" id="d-kv"></div>
+</div>
+<h2>ダメージの分布</h2>
+<div class="bars" id="d-bars"></div>
+<h2>○点以上を出す確率</h2>
+<div class="bars" id="d-cum"></div>
+<p class="note">威力表は2.0／2.5共通の値(威力0〜100)。1ゾロは自動失敗でダメージ0、クリティカル後の1ゾロはそこで止まります。半減は(威力表＋追加ダメージ)÷2を切り上げてから防護点を引きます。</p>
+</div>
+</div>
+</section>
+
+<section id="v-vs" hidden>
+<style>
+.fx{display:grid;gap:6px;margin-bottom:14px}
+.fx label{font-weight:700;font-size:15px}
+.fx input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-family:ui-monospace,Menlo,monospace}
+.fx small{color:var(--sub);font-size:13px}
+.err{color:#c62828;font-size:13px;min-height:1.2em}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:6px 0 4px}
+.split i{display:block}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--sub)}
+.lg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+<div class="grid">
+<div class="panel">
+<div class="fx"><label for="vm">自分の判定式</label><input id="vm" autocomplete="off" spellcheck="false"><small>例: 2d6+7 命中力判定</small><div class="err" id="vm-e"></div></div>
+<div class="fx"><label for="vo">相手の判定式</label><input id="vo" autocomplete="off" spellcheck="false"><small>例: 2d6+6 回避力判定 ／ 固定値なら 13 だけ</small><div class="err" id="vo-e"></div></div>
+<div class="f"><label for="vt">同値のとき</label><select id="vt"><option value="me">自分の勝ち</option><option value="op">相手の勝ち</option></select></div>
+__CHK__
+<p class="note">相手が固定値なら「自分の達成値 ≥ 固定値」で判定。ココフォリアの {変数} は数字に置き換えて入れてください。</p>
+</div>
+<div>
+<div class="hero">
+<div><div class="note" style="margin:0">自分が勝つ確率</div><div class="big" id="v-win">–</div></div>
+<div class="kv" id="v-kv"></div>
+</div>
+<div class="split" id="v-split"></div>
+<div class="lg"><span><b style="background:var(--acc)"></b>自分の勝ち</span><span><b style="background:#b9a8ab"></b>同値</span><span><b style="background:var(--red)"></b>相手の勝ち</span></div>
+<h2>相手の達成値ごとの勝率</h2>
+<div class="bars" id="v-bars"></div>
+</div>
+</div>
+</section>
+
+<section id="v-table" hidden>
+<style>
+.tb{width:100%;max-width:760px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tb th,.tb td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+.tb th{font-size:13px;color:var(--sub);font-weight:700;vertical-align:bottom}
+.tb td:first-child,.tb th:first-child{text-align:center;font-weight:700}
+.tb tr.z td{background:var(--card)}
+.tb td .m{display:inline-block;height:8px;border-radius:2px;background:var(--acc);margin-right:6px;vertical-align:middle}
+@media(max-width:600px){.tb th,.tb td{padding:8px 4px;font-size:13px}.tb td .m{display:none}}
+</style>
+<h2 style="margin-top:4px">2d6の確率早見表</h2>
+<table class="tb">
+<thead><tr><th>出目</th><th>ちょうど</th><th>以上</th><th>以下</th><th>判定成功率<br>(この出目以上が必要)</th></tr></thead>
+<tbody id="tb"></tbody>
+</table>
+<p class="note">判定成功率は、6ゾロ自動成功・1ゾロ自動失敗を含めた値です。必要な出目が2以下なら97.2%、13以上でも2.8%が上限・下限になります。「必要な出目」＝目標値−基準値。</p>
+</section>
+
+</main>
+
+<script>
+{
+const RT=[[0,0,0,0,1,2,2,3,3,4,4],[0,0,0,0,1,2,3,3,3,4,4],[0,0,0,0,1,2,3,4,4,4,4],[0,0,0,1,1,2,3,4,4,4,5],[0,0,0,1,2,2,3,4,4,5,5],[0,0,1,1,2,2,3,4,5,5,5],[0,0,1,1,2,3,3,4,5,5,5],[0,0,1,1,2,3,4,4,5,5,6],[0,0,1,2,2,3,4,4,5,6,6],[0,0,1,2,3,3,4,4,5,6,7],[0,1,1,2,3,3,4,5,5,6,7],[0,1,2,2,3,3,4,5,6,6,7],[0,1,2,2,3,4,4,5,6,6,7],[0,1,2,3,3,4,4,5,6,7,7],[0,1,2,3,4,4,4,5,6,7,8],[0,1,2,3,4,4,5,5,6,7,8],[0,1,2,3,4,4,5,6,7,7,8],[0,1,2,3,4,5,5,6,7,7,8],[0,1,2,3,4,5,6,6,7,7,8],[0,1,2,3,4,5,6,7,7,8,9],[0,1,2,3,4,5,6,7,8,9,10],[0,1,2,3,4,6,6,7,8,9,10],[0,1,2,3,5,6,6,7,8,9,10],[0,2,2,3,5,6,7,7,8,9,10],[0,2,3,4,5,6,7,7,8,9,10],[0,2,3,4,5,6,7,8,8,9,10],[0,2,3,4,5,6,8,8,9,9,10],[0,2,3,4,6,6,8,8,9,9,10],[0,2,3,4,6,6,8,9,9,10,10],[0,2,3,4,6,7,8,9,9,10,10],[0,2,4,4,6,7,8,9,10,10,10],[0,2,4,5,6,7,8,9,10,10,11],[0,3,4,5,6,7,8,10,10,10,11],[0,3,4,5,6,8,8,10,10,10,11],[0,3,4,5,6,8,9,10,10,11,11],[0,3,4,5,7,8,9,10,10,11,12],[0,3,5,5,7,8,9,10,11,11,12],[0,3,5,6,7,8,9,10,11,12,12],[0,3,5,6,7,8,10,10,11,12,13],[0,4,5,6,7,8,10,11,11,12,13],[0,4,5,6,7,9,10,11,11,12,13],[0,4,6,6,7,9,10,11,12,12,13],[0,4,6,7,7,9,10,11,12,13,13],[0,4,6,7,8,9,10,11,12,13,14],[0,4,6,7,8,10,10,11,12,13,14],[0,4,6,7,9,10,10,11,12,13,14],[0,4,6,7,9,10,10,12,13,13,14],[0,4,6,7,9,10,11,12,13,13,15],[0,4,6,7,9,10,12,12,13,13,15],[0,4,6,7,10,10,12,12,13,14,15],[0,4,6,8,10,10,12,12,13,15,15],[0,5,7,8,10,10,12,12,13,15,15],[0,5,7,8,10,11,12,12,13,15,15],[0,5,7,9,10,11,12,12,14,15,15],[0,5,7,9,10,11,12,13,14,15,16],[0,5,7,10,10,11,12,13,14,16,16],[0,5,8,10,10,11,12,13,15,16,16],[0,5,8,10,11,11,12,13,15,16,17],[0,5,8,10,11,12,12,13,15,16,17],[0,5,9,10,11,12,12,14,15,16,17],[0,5,9,10,11,12,13,14,15,16,18],[0,5,9,10,11,12,13,14,16,17,18],[0,5,9,10,11,13,13,14,16,17,18],[0,5,9,10,11,13,13,15,17,17,18],[0,5,9,10,11,13,14,15,17,17,18],[0,5,9,10,12,13,14,15,17,18,18],[0,5,9,10,12,13,15,15,17,18,19],[0,5,9,10,12,13,15,16,17,19,19],[0,5,9,10,12,14,15,16,17,19,19],[0,5,9,10,12,14,16,16,17,19,19],[0,5,9,10,12,14,16,17,18,19,19],[0,5,9,10,13,14,16,17,18,19,20],[0,5,9,10,13,15,16,17,18,19,20],[0,5,9,10,13,15,16,17,19,20,21],[0,6,9,10,13,15,16,18,19,20,21],[0,6,9,10,13,16,16,18,19,20,21],[0,6,9,10,13,16,17,18,19,20,21],[0,6,9,10,13,16,17,18,20,21,22],[0,6,9,10,13,16,17,19,20,22,23],[0,6,9,10,13,16,18,19,20,22,23],[0,6,9,10,13,16,18,20,21,22,23],[0,6,9,10,13,17,18,20,21,22,23],[0,6,9,10,14,17,18,20,21,22,24],[0,6,9,11,14,17,18,20,21,23,24],[0,6,9,11,14,17,19,20,21,23,24],[0,6,9,11,14,17,19,21,22,23,24],[0,7,10,11,14,17,19,21,22,23,25],[0,7,10,12,14,17,19,21,22,24,25],[0,7,10,12,14,18,19,21,22,24,25],[0,7,10,12,15,18,19,21,22,24,26],[0,7,10,12,15,18,19,21,23,25,26],[0,7,11,13,15,18,19,21,23,25,26],[0,7,11,13,15,18,20,21,23,25,27],[0,8,11,13,15,18,20,22,23,25,27],[0,8,11,13,16,18,20,22,23,25,28],[0,8,11,14,16,18,20,22,23,26,28],[0,8,11,14,16,19,20,22,23,26,28],[0,8,12,14,16,19,20,22,24,26,28],[0,8,12,15,16,19,20,22,24,27,28],[0,8,12,15,17,19,20,22,24,27,29],[0,8,12,15,18,19,20,22,24,27,30]];
+const P2=[0,0,1,2,3,4,5,6,5,4,3,2,1].map(n=>n/36);
+const $=id=>document.getElementById(id);
+const pct=x=>x>=0.9995?'100%':x<0.0005&&x>0?(x*100).toFixed(2)+'%':(x*100).toFixed(1)+'%';
+const S={};
+try{Object.assign(S,JSON.parse(localStorage.getItem('sw25calc')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sw25calc',JSON.stringify(S))}catch(e){}};
+
+const num=(id,label,sub,def,min,max)=>{if(S[id]===undefined)S[id]=def;return `<div class="f"><label for="${id}">${label}${sub?`<small>${sub}</small>`:''}</label><div class="step"><button type="button" data-d="-1" data-t="${id}" aria-label="減らす">−</button><input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${S[id]}"><button type="button" data-d="1" data-t="${id}" aria-label="増やす">＋</button></div></div>`};
+const chk=(id,label,def)=>{if(S[id]===undefined)S[id]=def;return `<label class="chk"><input type="checkbox" id="${id}" ${S[id]?'checked':''}>${label}</label>`};
+const sel=(id,label,sub,opts,def)=>{if(S[id]===undefined)S[id]=def;return `<div class="f"><label for="${id}">${label}${sub?`<small>${sub}</small>`:''}</label><select id="${id}">${opts.map(([v,t])=>`<option value="${v}" ${String(S[id])===String(v)?'selected':''}>${t}</option>`).join('')}</select></div>`};
+
+$('p-check').innerHTML=num('cb','基準値','技能レベル＋能力ボーナス＋修正',7,-20,60)+num('ct','目標値','',14,0,80)+chk('c6','6ゾロ自動成功',true)+chk('c1','1ゾロ自動失敗',true);
+
+$('p-dmg').innerHTML=num('dp','威力','',20,0,100)+sel('dc','C値','クリティカル値',[[8,'8'],[9,'9'],[10,'10'],[11,'11'],[12,'12'],[99,'なし']],10)+num('da','追加ダメージ','',8,-20,200)+num('dr','クリティカルレイ','初回の出目＋',0,0,6)+num('dk','出目修正','毎回の出目＋(必殺攻撃など)',0,-6,6)+num('du','威力上昇','回転ごと(首切り刀など)',0,0,20)+num('dd','防護点','',3,0,200)+chk('dh','半減(抵抗成功など)',false)+num('dm','命中率 %','1攻撃あたり期待値の計算用',100,0,100)+`<button type="button" class="link" id="usehit">行為判定タブの成功率を命中率に使う</button>`+num('dhp','目標ダメージ','この点数以上を出す確率',20,0,999);
+
+const v=id=>{const e=$(id);return e.type==='checkbox'?e.checked:Number(e.value)||0};
+
+function checkProb(b,t,a6,a1){let p=0;for(let r=2;r<=12;r++){let ok=r+b>=t;if(r===12&&a6)ok=true;if(r===2&&a1)ok=false;if(ok)p+=P2[r]}return p}
+
+function calcCheck(){
+const b=v('cb'),t=v('ct'),a6=v('c6'),a1=v('c1');
+const p=checkProb(b,t,a6,a1);
+$('c-rate').textContent=pct(p);
+const need=t-b;
+$('c-kv').innerHTML=`<div>必要な出目<b>${need<=2?'2以上':need>12?'13以上':need+'以上'}</b></div><div>期待達成値<b>${b+7}</b></div><div>失敗率<b>${pct(1-p)}</b></div>`;
+let rows='';for(let tt=b+2;tt<=b+13;tt++){const q=checkProb(b,tt,a6,a1);rows+=`<div class="bar${tt===t?' hl':''}"><span>${tt}</span><i style="width:${(q*100).toFixed(1)}%"></i><span>${pct(q)}</span></div>`}
+$('c-bars').innerHTML=rows;
+return p;
+}
+
+function damageDist(){
+const pw=v('dp'),C=v('dc'),add=v('da'),ray=v('dr'),kept=v('dk'),up=v('du'),arm=v('dd'),half=v('dh');
+let alive=new Map([[0,1]]),fin=new Map(),fumble=0,crit=0;
+const put=(m,k,p)=>m.set(k,(m.get(k)||0)+p);
+for(let r=0;r<60&&alive.size;r++){
+const nx=new Map();let mass=0;
+for(const[sum,pa]of alive){
+for(let raw=2;raw<=12;raw++){
+const p=pa*P2[raw];
+if(raw<=2){if(r===0)fumble+=p;else put(fin,sum,p);continue}
+let d=raw+(r===0?ray:0);
+if(kept&&d!==2)d+=kept;
+d=Math.max(2,Math.min(12,d));
+const key=Math.max(0,Math.min(100,pw+r*up));
+const val=sum+(d>2?RT[key][d-2]:0);
+if(d>=C){put(nx,val,p);mass+=p;if(r===0)crit+=p}else put(fin,val,p);
+}}
+alive=nx;if(mass<1e-12){for(const[k,p]of alive)put(fin,k,p);break}
+}
+const out=new Map();
+for(const[s,p]of fin){let x=s+add;if(half)x=Math.ceil(x/2);x=Math.max(0,x-arm);put(out,x,p)}
+put(out,0,fumble);
+return{out,fumble,crit};
+}
+
+function calcDamage(){
+const{out,fumble,crit}=damageDist();
+const ks=[...out.keys()].sort((a,b)=>a-b);
+let ev=0;for(const k of ks)ev+=k*out.get(k);
+const hit=v('dm')/100;
+const cum=k=>{let s=0;for(const[x,p]of out)if(x>=k)s+=p;return s};
+let acc=0,med=0;for(const k of ks){acc+=out.get(k);if(acc>=0.5){med=k;break}}
+const hp=v('dhp');
+$('d-ev').textContent=ev.toFixed(2);
+$('d-kv').innerHTML=`<div>1攻撃あたり<b>${(ev*hit).toFixed(2)}</b></div><div>中央値<b>${med}</b></div><div>クリティカル率<b>${pct(crit)}</b></div><div>自動失敗<b>${pct(fumble)}</b></div><div>${hp}点以上(命中時)<b>${pct(cum(hp))}</b></div><div>${hp}点以上(1攻撃)<b>${pct(cum(hp)*hit)}</b></div>`;
+const shown=ks.filter(k=>out.get(k)>=0.0005);
+const mx=Math.max(...shown.map(k=>out.get(k)));
+$('d-bars').innerHTML=shown.map(k=>{const p=out.get(k);return `<div class="bar${k===med?' hl':''}"><span>${k}点</span><i style="width:${(p/mx*100).toFixed(1)}%"></i><span>${pct(p)}</span></div>`}).join('');
+const top=shown.length?shown[shown.length-1]:0;
+const stepN=Math.max(1,Math.ceil(top/16));
+let rows='';for(let k=stepN;k<=top;k+=stepN){const q=cum(k);rows+=`<div class="bar"><span>${k}+</span><i style="width:${(q*100).toFixed(1)}%"></i><span>${pct(q)}</span></div>`}
+$('d-cum').innerHTML=rows;
+}
+
+const vsChk=chk('v6','6ゾロ自動成功・1ゾロ自動失敗(2d6のとき)',true);
+document.getElementById('v-vs').innerHTML=document.getElementById('v-vs').innerHTML.replace('__CHK__',vsChk);
+if(S.vm===undefined)S.vm='2d6+7 命中力判定';if(S.vo===undefined)S.vo='2d6+6 回避力判定';if(S.vt===undefined)S.vt='me';
+$('vm').value=S.vm;$('vo').value=S.vo;$('vt').value=S.vt;
+
+function parse(src){
+let t=String(src).normalize('NFKC').trim();
+if(!t)return{err:'式を入れてください'};
+t=t.split(/\s+/)[0];
+if(/[{}]/.test(t))return{err:'{変数} を数字に置き換えてください'};
+if(/^k\d|@/i.test(t))return{err:'威力表(k20など)はダメージタブで計算できます'};
+t=t.replace(/(>=|<=|>|<|=).*$/,'').replace(/^[^0-9+\-dD(]+/,'');
+if(!/^[0-9dD+\-]+$/.test(t))return{err:'読み取れない記号があります: '+t};
+const terms=t.replace(/-/g,'+-').split('+').filter(x=>x!=='');
+let dist=new Map([[0,1]]),n2d6=0,dice=0,con=0;
+for(const term of terms){
+const neg=term.startsWith('-'),u=neg?term.slice(1):term;
+const m=u.match(/^(\d*)[dD](\d*)$/);
+if(m){const c=Number(m[1]||1),f=Number(m[2]||6);if(c>20||f<1||f>100)return{err:'ダイスが大きすぎます'};
+if(c===2&&f===6&&!neg)n2d6++;dice+=c;
+for(let i=0;i<c;i++){const nx=new Map();for(const[k,p]of dist)for(let r=1;r<=f;r++){const v=k+(neg?-r:r);nx.set(v,(nx.get(v)||0)+p/f)}dist=nx}}
+else if(/^\d+$/.test(u))con+=neg?-Number(u):Number(u);
+else return{err:'読み取れない部分: '+term}}
+const sw=n2d6===1&&dice===2;
+const out=[];for(const[k,p]of dist)out.push({v:k+con,p,c:sw?(k===12?1:k===2?-1:0):0});
+return{out,fixed:dice===0,val:con,sw};
+}
+
+function calcVs(){
+const a=parse($('vm').value),b=parse($('vo').value);
+$('vm-e').textContent=a.err||'';$('vo-e').textContent=b.err||'';
+if(a.err||b.err){$('v-win').textContent='–';$('v-kv').innerHTML='';$('v-split').innerHTML='';$('v-bars').innerHTML='';return}
+if(a.fixed){$('vm-e').textContent='自分の式にダイスがありません';return}
+const auto=v('v6'),tieMe=$('vt').value==='me';
+let win=0,tie=0,lose=0;
+const opp=b.fixed?[{v:b.val,p:1,c:0,fx:1}]:b.out;
+const per=new Map();
+for(const y of opp){let w=0;
+for(const x of a.out){let r;
+const cx=auto?x.c:0,cy=auto&&!y.fx?y.c:0;
+if(y.fx){r=cx===1?1:cx===-1?-1:(x.v>=y.v?1:-1)}
+else if(cx!==cy){r=cx>cy?1:-1}
+else if(cx===-1){r=0}
+else r=x.v>y.v?1:x.v<y.v?-1:0;
+const p=x.p*y.p;
+if(r>0)win+=p;else if(r<0)lose+=p;else tie+=p;
+if(r>0||(r===0&&tieMe))w+=x.p}
+per.set(y.v,{w,p:(per.get(y.v)?.p||0)+y.p});
+}
+const W=win+(tieMe?tie:0);
+$('v-win').textContent=pct(W);
+const ev=arr=>arr.reduce((s,x)=>s+x.v*x.p,0);
+$('v-kv').innerHTML=`<div>勝ち<b>${pct(win)}</b></div><div>同値<b>${pct(tie)}</b></div><div>負け<b>${pct(lose)}</b></div><div>自分の平均<b>${ev(a.out).toFixed(1)}</b></div><div>相手の平均<b>${b.fixed?b.val:ev(b.out).toFixed(1)}</b></div>`;
+$('v-split').innerHTML=`<i style="width:${win*100}%;background:var(--acc)"></i><i style="width:${tie*100}%;background:#b9a8ab"></i><i style="width:${lose*100}%;background:var(--red)"></i>`;
+const ks=[...per.keys()].sort((x,y)=>x-y);
+$('v-bars').innerHTML=ks.map(k=>{const q=per.get(k);return `<div class="bar"><span>${k}</span><i style="width:${(q.w*100).toFixed(1)}%"></i><span>${pct(q.w)}</span></div>`}).join('');
+}
+
+{let h='';for(let r=2;r<=12;r++){let ge=0,le=0;for(let k=2;k<=12;k++){if(k>=r)ge+=P2[k];if(k<=r)le+=P2[k]}
+const ok=checkProb(0,r,true,true);const n=Math.round(P2[r]*36);
+h+=`<tr${r===2||r===12?' class="z"':''}><td>${r}${r===2?'<br><small>1ゾロ</small>':r===12?'<br><small>6ゾロ</small>':''}</td><td><span class="m" style="width:${n*8}px"></span>${n}/36<br><small>${pct(P2[r])}</small></td><td>${pct(ge)}</td><td>${pct(le)}</td><td>${pct(ok)}</td></tr>`}
+$('tb').innerHTML=h}
+
+function all(){document.querySelectorAll('main input,main select').forEach(e=>S[e.id]=e.type==='checkbox'?e.checked:e.value);save();calcCheck();calcDamage();calcVs()}
+document.querySelector('main').addEventListener('input',all);
+document.querySelector('main').addEventListener('click',e=>{
+const b=e.target.closest('[data-t]');
+if(b){const i=$(b.dataset.t);let n=(Number(i.value)||0)+Number(b.dataset.d);n=Math.max(Number(i.min),Math.min(Number(i.max),n));i.value=n;all()}
+if(e.target.id==='usehit'){$('dm').value=Math.round(calcCheck()*1000)/10;all()}
+});
+
+function show(name){if(!['damage','vs','table'].includes(name))name='check';for(const n of['check','damage','vs','table']){$('v-'+n).hidden=n!==name;$('t-'+n).setAttribute('aria-selected',n===name)}}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;show(b.dataset.v)}});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+all();
+}
+</script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
